@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vdw"
+version = "0.2"
+description = "van der Waals fluid functions."
+readme = "README.md"
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
+authors = [{ name = "Thomas J. Duck", email = "tomduck@tomduck.ca" }]
+keywords = ["van der Waals", "fluid", "thermodynamics"]
+requires-python = ">=3.9"
+dependencies = ["numpy", "scipy"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Environment :: Console",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+
+[project.optional-dependencies]
+examples = ["matplotlib>=3.5"]
+
+[project.urls]
+Homepage = "https://github.com/tomduck/vdw"
+
+[tool.setuptools]
+py-modules = ["vdw"]
