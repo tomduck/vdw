@@ -12,6 +12,6 @@ Read the docstrings for usage details.
 
 Examples given in the `examples/` directory generate the following plots:
 
-![van der Waals isotherms.](https://rawgit.com/tomduck/vdw/master/images/pv-isotherms.svg)
+![van der Waals isotherms.](https://raw.githubusercontent.com/tomduck/vdw/refs/heads/master/images/pv-isotherms.svg)
 
-![van der Waals isobars.](https://rawgit.com/tomduck/vdw/master/images/Ts-isobars.svg)
+![van der Waals isobars.](https://raw.githubusercontent.com/tomduck/vdw/refs/heads/master/images/Ts-isobars.svg)
