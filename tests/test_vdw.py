@@ -3,7 +3,9 @@
 Run from the project root with: python3 -m unittest
 """
 
+import decimal
 import unittest
+import warnings
 
 import numpy
 from numpy.testing import assert_allclose, assert_array_equal
@@ -53,6 +55,62 @@ class TestStateFunctions(unittest.TestCase):
         for result in (vdw.pr(0.9, vr), vdw.Tr(0.5, vr), vdw.s(0.9, vr)):
             self.assertIsInstance(result, numpy.ndarray)
             self.assertEqual(result.shape, vr.shape)
+
+
+# Auxiliary functions --------------------------------------------------------
+
+def f_reference(y: float) -> float:
+    """Returns f(y) (Eq. 78b) computed with 60 significant digits."""
+    with decimal.localcontext() as context:
+        context.prec = 60
+        y_ = decimal.Decimal(y)
+        e = y_.exp()
+        sinh, cosh = (e - 1/e)/2, (e + 1/e)/2
+        return float((y_*cosh - sinh)/(sinh*cosh - y_))
+
+
+class TestAuxiliary(unittest.TestCase):
+    """Tests for f() and g()."""
+
+    def test_f_accuracy(self):
+        """f() agrees with a high-precision evaluation, on both sides of the
+        switch from the series to the direct form at y = 1."""
+        for y in (1e-6, 1e-3, 0.1, 0.5, 0.999, 1.0, 1.001, 2.0, 10.0, 100.0):
+            with self.subTest(y=y):
+                assert_allclose(vdw.f(y), f_reference(y), rtol=1e-15)
+
+    def test_f_small_y(self):
+        """f() matches its Taylor expansion 1/2 - y**2/20 + 19*y**4/8400."""
+        for y in (1e-8, 1e-5, 1e-3):
+            with self.subTest(y=y):
+                assert_allclose(vdw.f(y), 0.5 - y**2/20 + 19*y**4/8400,
+                                rtol=1e-15)
+
+    def test_f_zero(self):
+        """f(0) is the limit 1/2, with no 0/0 warning."""
+        with warnings.catch_warnings():
+            warnings.simplefilter('error')
+            self.assertEqual(vdw.f(0.0), 0.5)
+
+    def test_f_even(self):
+        """f() is an even function."""
+        y = numpy.linspace(0.0, 3.0, 31)
+        assert_array_equal(vdw.f(-y), vdw.f(y))
+
+    def test_float_in_float_out(self):
+        """Float arguments give float results."""
+        for y in (0.5, 2.0):
+            self.assertIsInstance(vdw.f(y), float)
+            self.assertIsInstance(vdw.g(y), float)
+
+    def test_array_in_array_out(self):
+        """Array arguments give array results, across the series switch."""
+        y = numpy.array([0.0, 0.5, 1.0, 2.0])
+        result = vdw.f(y)
+        self.assertIsInstance(result, numpy.ndarray)
+        self.assertEqual(result.shape, y.shape)
+        assert_allclose(result[1:], [f_reference(v) for v in y[1:]],
+                        rtol=1e-15)
 
 
 # Saturation functions -------------------------------------------------------
@@ -122,15 +180,21 @@ class TestSaturation(unittest.TestCase):
                                        places=10)
 
     def test_approaches_critical_point(self):
-        """Saturation values tend to 1 as ds tends to 0."""
-        ds = 1e-3
-        self.assertAlmostEqual(vdw.Trsat(ds), 1.0, places=6)
-        self.assertAlmostEqual(vdw.prsat(ds), 1.0, places=6)
-        vl, vg = vdw.vrsat(ds)
-        self.assertLess(vl, 1.0)
-        self.assertLess(1.0, vg)
-        self.assertAlmostEqual(vl, 1.0, places=3)
-        self.assertAlmostEqual(vg, 1.0, places=3)
+        """Saturation values tend to 1 as ds tends to 0.
+
+        To leading order in ds, the volumes are 1 -/+ ds/3 (Eqs. 79e, 79f
+        with f(y) ~ 1/2).  ds = 1e-5 is the lower bound of the search in
+        ds(), where the direct form of f(y) used to lose precision.
+        """
+        for ds in (1e-3, 1e-5):
+            with self.subTest(ds=ds):
+                self.assertAlmostEqual(vdw.Trsat(ds), 1.0, places=6)
+                self.assertAlmostEqual(vdw.prsat(ds), 1.0, places=6)
+                vl, vg = vdw.vrsat(ds)
+                self.assertLess(vl, 1.0)
+                self.assertLess(1.0, vg)
+                self.assertAlmostEqual((1 - vl)/(ds/3), 1.0, places=3)
+                self.assertAlmostEqual((vg - 1)/(ds/3), 1.0, places=3)
 
     def test_regression_tr_0_9(self):
         """Regression check of the computed coexistence point at Tr = 0.9."""

@@ -4,6 +4,7 @@
 # notation, so arguments deliberately share names with the functions.
 # pylint: disable=redefined-outer-name
 
+import math
 from typing import cast, overload
 
 import numpy
@@ -59,13 +60,60 @@ def s(Tr: FloatOrArray, vr: FloatOrArray) -> FloatOrArray:
 
 # Maxwell construction functions ---------------------------------------------
 
+# Precision of f(y) for small y.
+#
+# The problem: f(y) (Eq. 78b) is a ratio of two differences of nearly equal
+# terms.  As y -> 0 the numerator y*cosh(y) - sinh(y) is of order y**3/3,
+# but it is computed as the difference of two terms of order y, so a
+# rounding error of eps*y (eps ~ 2.2e-16 is the float64 precision) is a
+# relative error of about 3*eps/y**2.  The same happens in the denominator.
+# Near the critical point y = ds/2 is small, so f(y) and everything
+# computed from it go wrong: at ds = 1e-5 (the lower bound of the search
+# in ds()), f(y) is off by about 1e-5 relative, which puts the saturated
+# liquid volume from vrsat() above 1, on the wrong side of the critical
+# volume.  At y = 0 the formula gives 0/0 = nan.
+#
+# The fix: for |y| < 1, use Taylor series for the numerator and
+# denominator and cancel their common factor y**3 by hand, so that no
+# cancellation happens in floating point:
+#
+#   y*cosh(y) - sinh(y)    = sum_{n>=1} 2n/(2n+1)! * y**(2n+1)
+#   sinh(y)*cosh(y) - y    = sinh(2y)/2 - y
+#                          = sum_{n>=1} 4**n/(2n+1)! * y**(2n+1)
+#
+#   f(y) = sum_n 2n/(2n+1)! * (y**2)**(n-1) / sum_n 4**n/(2n+1)! * (y**2)**(n-1)
+#
+# Both series have positive terms, so they are summed without loss of
+# precision, and f(0) = 1/2.  At |y| < 1 the terms after n = 12 are below
+# 1e-18 of the sum (the denominator, a series for sinh(2y), converges the
+# more slowly).  At |y| >= 1 the direct formula's relative error, about
+# 3*eps/y**2, is already within a few eps, so it is used there unchanged.
+_F_SERIES_TERMS = 12
+_F_NUM_COEFFS = [2*n/math.factorial(2*n+1)
+                 for n in range(1, _F_SERIES_TERMS+1)]
+_F_DEN_COEFFS = [4**n/math.factorial(2*n+1)
+                 for n in range(1, _F_SERIES_TERMS+1)]
+
 @overload
 def f(y: float) -> float: ...
 @overload
 def f(y: FloatArray) -> FloatArray: ...
 def f(y: FloatOrArray) -> FloatOrArray:
     """Returns the auxiliary function f(y)."""
-    return (y*cosh(y) - sinh(y))/(sinh(y)*cosh(y)-y)     # Eq. 78b
+
+    # Series form for |y| < 1 (see the comment above)
+    y2 = numpy.square(y)
+    series = (numpy.polynomial.polynomial.polyval(y2, _F_NUM_COEFFS) /
+              numpy.polynomial.polynomial.polyval(y2, _F_DEN_COEFFS))
+                                                         # Eq. 78b (series)
+
+    # Direct form for |y| >= 1.  It is evaluated everywhere and discarded
+    # where |y| < 1, so silence the 0/0 warning at y = 0.
+    with numpy.errstate(invalid='ignore', divide='ignore'):
+        direct = (y*cosh(y) - sinh(y))/(sinh(y)*cosh(y)-y)  # Eq. 78b
+
+    # [()] unwraps a 0-d result, so that float input gives float output
+    return numpy.where(numpy.abs(y) < 1, series, direct)[()]
 
 @overload
 def g(y: float) -> float: ...
