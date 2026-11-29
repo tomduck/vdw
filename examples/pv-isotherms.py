@@ -34,11 +34,11 @@ for Trsat in numpy.linspace(0.6, 1, 1000):
 
 ## Plotting ##
 
-fig = pyplot.figure(figsize=[4, 2.8], layout='tight')
+fig = pyplot.figure(figsize=(4, 2.8), layout='tight')
 
 for Tr_, pr_ in zip(Tr, pr):
     linewidth = 2 if Tr_==1 else 1
-    pyplot.loglog(vr, pr_, 'k-', linewidth=linewidth, label='%.2f'%Tr_)
+    pyplot.loglog(vr, pr_, 'k-', linewidth=linewidth, label=f'{Tr_:.2f}')
 
 pyplot.plot([1],[1],'ko')
 

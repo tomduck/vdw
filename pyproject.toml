@@ -29,3 +29,9 @@ Homepage = "https://github.com/tomduck/vdw"
 
 [tool.setuptools]
 py-modules = ["vdw"]
+
+[tool.pylint.basic]
+# Physics notation (reduced temperature, saturation temperature)
+good-names = ["Tr", "Trsat"]
+# Allow hyphenated example script names (e.g. pv-isotherms.py)
+module-rgx = "[A-Za-z_][A-Za-z0-9_-]*$"

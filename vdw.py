@@ -2,6 +2,10 @@
 
 """vdw.py - van der Waals fluid functions."""
 
+# The function and argument names (Tr, pr, vr, ds, ...) follow the physics
+# notation, so arguments deliberately share names with the functions.
+# pylint: disable=redefined-outer-name
+
 import numpy
 from numpy import cosh, sinh, exp
 import scipy.optimize
@@ -36,8 +40,13 @@ def s(Tr, vr):
 
 # Maxwell construction functions ---------------------------------------------
 
-f = lambda y: (y*cosh(y) - sinh(y))/(sinh(y)*cosh(y)-y)  # Eq. 78b
-g = lambda y: 1 + 2*f(y)*cosh(y) + f(y)**2               # Eq. 78c
+def f(y):
+    """Returns the auxiliary function f(y)."""
+    return (y*cosh(y) - sinh(y))/(sinh(y)*cosh(y)-y)     # Eq. 78b
+
+def g(y):
+    """Returns the auxiliary function g(y)."""
+    return 1 + 2*f(y)*cosh(y) + f(y)**2                  # Eq. 78c
 
 def Trsat(ds):
     """Returns the reduced saturation temperature.
@@ -78,11 +87,11 @@ def ds(*, Tr=None, pr=None):
     assert not (pr is None and Tr is None)
 
     # Define the function to optimize
-    f = (lambda ds: Trsat(ds) - Tr) if Tr is not None else \
-        (lambda ds: prsat(ds) - pr)
+    def residual(ds_):
+        return Trsat(ds_) - Tr if Tr is not None else prsat(ds_) - pr
 
     # Return the optimized entropy change
-    return scipy.optimize.brentq(f, 1e-5, 700)
+    return scipy.optimize.brentq(residual, 1e-5, 700)
 
 def maxwell(Tr, vr, pr):
     """Applies Maxwell construction to a van der Waals isoline
@@ -93,31 +102,39 @@ def maxwell(Tr, vr, pr):
     pr - the reduced pressure value or array
 
     The Maxwell construction will be applied to whichever one of Tr and pr
-    is an array.  The other must be a value.
+    is a numpy array.  The other must be a value.
 
     Returns the array to which the Maxwell construction has been applied.
     If the Maxwell construction can't be applied, then the array is passed
     through.
     """
 
-    assert numpy.isscalar(Tr) != numpy.isscalar(pr)
+    assert isinstance(Tr, numpy.ndarray) != isinstance(pr, numpy.ndarray)
 
-    # If the Maxwell construction doesn't apply, return the appropriate isoline
-    if numpy.isscalar(Tr) and Tr >= 1:
+    if isinstance(pr, numpy.ndarray):  # Isotherm: pr is the isoline array
+
+        # If the Maxwell construction doesn't apply, return the isoline
+        if Tr >= 1:
+            return pr
+
+        # Get the normalized entropy change and the bounding volume indices
+        ds_ = ds(Tr=Tr)
+        i1, i2 = numpy.searchsorted(vr, vrsat(ds_))
+
+        # Flatten the isoline
+        pr[i1:i2] = prsat(ds_)
         return pr
-    if numpy.isscalar(pr) and pr >= 1:
+
+    # Isobar: Tr is the isoline array
+
+    # If the Maxwell construction doesn't apply, return the isoline
+    if pr >= 1:
         return Tr
 
-    # Get the normalized entropy change
-    ds_ = ds(Tr=Tr) if numpy.isscalar(Tr) else ds(pr=pr)
-
-    # Get indices for the bounding volumes
+    # Get the normalized entropy change and the bounding volume indices
+    ds_ = ds(pr=pr)
     i1, i2 = numpy.searchsorted(vr, vrsat(ds_))
 
     # Flatten the isoline
-    if numpy.isscalar(Tr):
-        pr[i1:i2] = prsat(ds_)
-    else:
-        Tr[i1:i2] = Trsat(ds_)
-
-    return pr if numpy.isscalar(Tr) else Tr
+    Tr[i1:i2] = Trsat(ds_)
+    return Tr

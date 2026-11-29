@@ -1,5 +1,7 @@
 #! /usr/bin/env python3
 
+"""Plots van der Waals isobars using the Maxwell construction."""
+
 import argparse
 
 import numpy
@@ -31,7 +33,7 @@ for prsat in numpy.linspace(0.3, 1, 1000):
 
 ## Plotting ##
 
-fig = pyplot.figure(figsize=[4, 2.8], layout='tight')
+fig = pyplot.figure(figsize=(4, 2.8), layout='tight')
 
 for s_, T, p in zip(s, Tr, pr):
     linewidth = 2 if p==1 else 1
