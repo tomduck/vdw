@@ -1,5 +1,5 @@
 
-vdw 0.2
+vdw 0.3
 =======
 
 Vdw is a python library for van der Waals fluid calculations, based on
