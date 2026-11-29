@@ -27,6 +27,9 @@ examples = ["matplotlib>=3.5"]
 [project.urls]
 Homepage = "https://github.com/tomduck/vdw"
 
+[tool.setuptools.packages.find]
+include = ["vdw*"]
+
 [tool.setuptools.package-data]
 vdw = ["py.typed"]
 

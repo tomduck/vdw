@@ -10,6 +10,16 @@ this repository using `pip3 install .`, or `pip3 install '.[examples]'` to
 also get matplotlib for the examples.
 Read the docstrings for usage details.
 
+For development, make an editable install from the project root with
+
+~~~
+$ python3 -m pip install -e . --user --config-settings editable_mode=compat
+~~~
+
+The `compat` editable mode installs a plain path entry pointing at the
+source tree, which static analysis tools such as pyright and pylint can
+follow.
+
 Examples given in the `examples/` directory generate the following plots:
 
 ![van der Waals isotherms.](https://raw.githubusercontent.com/tomduck/vdw/refs/heads/main/images/pv-isotherms.svg)
