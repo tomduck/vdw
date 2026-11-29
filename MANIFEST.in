@@ -3,3 +3,5 @@ include LICENSE
 include examples/pv-isotherms.py
 include examples/Ts-isobars.py
 include examples/Makefile
+include tests/__init__.py
+include tests/test_vdw.py

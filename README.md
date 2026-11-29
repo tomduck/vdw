@@ -20,6 +20,12 @@ The `compat` editable mode installs a plain path entry pointing at the
 source tree, which static analysis tools such as pyright and pylint can
 follow.
 
+Run the tests from the project root with
+
+~~~
+$ python3 -m unittest
+~~~
+
 Examples given in the `examples/` directory generate the following plots:
 
 ![van der Waals isotherms.](https://raw.githubusercontent.com/tomduck/vdw/refs/heads/main/images/pv-isotherms.svg)
