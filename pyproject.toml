@@ -11,7 +11,7 @@ license = "GPL-3.0-only"
 license-files = ["LICENSE"]
 authors = [{ name = "Thomas J. Duck", email = "tomduck@tomduck.ca" }]
 keywords = ["van der Waals", "fluid", "thermodynamics"]
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 dependencies = ["numpy", "scipy"]
 classifiers = [
     "Development Status :: 4 - Beta",

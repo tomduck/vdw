@@ -6,15 +6,22 @@
 # notation, so arguments deliberately share names with the functions.
 # pylint: disable=redefined-outer-name
 
+from typing import cast
+
 import numpy
 from numpy import cosh, sinh, exp
+from numpy.typing import NDArray
 import scipy.optimize
+
+# Type aliases: most functions work elementwise on floats or numpy arrays
+FloatArray = NDArray[numpy.floating]
+FloatOrArray = float | FloatArray
 
 # Equations numbers are from Johnston (2014)
 
 # van der Waals state functions ----------------------------------------------
 
-def pr(Tr, vr):
+def pr(Tr: FloatOrArray, vr: FloatOrArray) -> FloatOrArray:
     """Returns the reduced pressure.
 
     Tr - the reduced temperature
@@ -22,7 +29,7 @@ def pr(Tr, vr):
     """
     return 8*Tr/(3*vr-1) - 3/vr**2                       # Eq. 38
 
-def Tr(pr, vr):
+def Tr(pr: FloatOrArray, vr: FloatOrArray) -> FloatOrArray:
     """Returns the reduced temperature.
 
     pr - the reduced pressure
@@ -30,7 +37,7 @@ def Tr(pr, vr):
     """
     return (pr + 3/vr**2)*(3*vr-1)/8                     # Eq. 38 (rearranged)
 
-def s(Tr, vr):
+def s(Tr: FloatOrArray, vr: FloatOrArray) -> FloatOrArray:
     """Returns the non-dimensional entropy.
 
     Tr - the reduced temperature
@@ -40,15 +47,15 @@ def s(Tr, vr):
 
 # Maxwell construction functions ---------------------------------------------
 
-def f(y):
+def f(y: FloatOrArray) -> FloatOrArray:
     """Returns the auxiliary function f(y)."""
     return (y*cosh(y) - sinh(y))/(sinh(y)*cosh(y)-y)     # Eq. 78b
 
-def g(y):
+def g(y: FloatOrArray) -> FloatOrArray:
     """Returns the auxiliary function g(y)."""
     return 1 + 2*f(y)*cosh(y) + f(y)**2                  # Eq. 78c
 
-def Trsat(ds):
+def Trsat(ds: FloatOrArray) -> FloatOrArray:
     """Returns the reduced saturation temperature.
     ds - the non-dimensional entropy difference between pure gas and
          pure liquid phases; use ds().
@@ -56,7 +63,7 @@ def Trsat(ds):
     y = ds/2
     return 27*f(y)*(f(y)+cosh(y))/(4*g(y)**2)            # Eq. 79b
 
-def prsat(ds):
+def prsat(ds: FloatOrArray) -> FloatOrArray:
     """Returns the reduced saturation pressure.
     ds - the non-dimensional entropy difference between pure gas and
          pure liquid phases; use ds().
@@ -64,7 +71,7 @@ def prsat(ds):
     y = ds/2
     return 27*f(y)**2*(1-f(y)**2)/g(y)**2                # Eq. 79c
 
-def vrsat(ds):
+def vrsat(ds: FloatOrArray) -> tuple[FloatOrArray, FloatOrArray]:
     """Returns the reduced saturation volumes.
     ds - the non-dimensional entropy difference between pure gas and
          pure liquid phases; use ds().
@@ -72,7 +79,7 @@ def vrsat(ds):
     y = ds/2
     return (1 + exp(-y)/f(y))/3, (1 + exp(y)/f(y))/3     # Eq. 79f, 79e
 
-def ds(*, Tr=None, pr=None):
+def ds(*, Tr: float | None = None, pr: float | None = None) -> float:
     """Returns the non-dimensional entropy difference between pure gas and
     pure liquid phases.
 
@@ -82,18 +89,25 @@ def ds(*, Tr=None, pr=None):
     pr - the reduced pressure during the phase transition
     """
 
-    # Make sure only one of Tr and pr is defined
-    assert Tr is None or pr is None
-    assert not (pr is None and Tr is None)
+    # Make sure only one of Tr and pr is defined, and pick the saturation
+    # function and target value to match
+    if Tr is not None:
+        assert pr is None
+        sat, target = Trsat, Tr
+    else:
+        assert pr is not None
+        sat, target = prsat, pr
 
     # Define the function to optimize
-    def residual(ds_):
-        return Trsat(ds_) - Tr if Tr is not None else prsat(ds_) - pr
+    def residual(ds_: float) -> FloatOrArray:
+        return sat(ds_) - target
 
-    # Return the optimized entropy change
-    return scipy.optimize.brentq(residual, 1e-5, 700)
+    # Return the optimized entropy change (brentq returns a float unless
+    # full_output=True)
+    return cast(float, scipy.optimize.brentq(residual, 1e-5, 700))
 
-def maxwell(Tr, vr, pr):
+def maxwell(Tr: FloatOrArray, vr: FloatArray,
+            pr: FloatOrArray) -> FloatArray:
     """Applies Maxwell construction to a van der Waals isoline
     (either an isotherm or isobar).
 
@@ -109,9 +123,8 @@ def maxwell(Tr, vr, pr):
     through.
     """
 
-    assert isinstance(Tr, numpy.ndarray) != isinstance(pr, numpy.ndarray)
-
-    if isinstance(pr, numpy.ndarray):  # Isotherm: pr is the isoline array
+    # Isotherm: pr is the isoline array
+    if isinstance(pr, numpy.ndarray) and not isinstance(Tr, numpy.ndarray):
 
         # If the Maxwell construction doesn't apply, return the isoline
         if Tr >= 1:
@@ -119,22 +132,25 @@ def maxwell(Tr, vr, pr):
 
         # Get the normalized entropy change and the bounding volume indices
         ds_ = ds(Tr=Tr)
-        i1, i2 = numpy.searchsorted(vr, vrsat(ds_))
+        i1, i2 = numpy.searchsorted(vr, numpy.array(vrsat(ds_)))
 
         # Flatten the isoline
         pr[i1:i2] = prsat(ds_)
         return pr
 
     # Isobar: Tr is the isoline array
+    if isinstance(Tr, numpy.ndarray) and not isinstance(pr, numpy.ndarray):
 
-    # If the Maxwell construction doesn't apply, return the isoline
-    if pr >= 1:
+        # If the Maxwell construction doesn't apply, return the isoline
+        if pr >= 1:
+            return Tr
+
+        # Get the normalized entropy change and the bounding volume indices
+        ds_ = ds(pr=pr)
+        i1, i2 = numpy.searchsorted(vr, numpy.array(vrsat(ds_)))
+
+        # Flatten the isoline
+        Tr[i1:i2] = Trsat(ds_)
         return Tr
 
-    # Get the normalized entropy change and the bounding volume indices
-    ds_ = ds(pr=pr)
-    i1, i2 = numpy.searchsorted(vr, vrsat(ds_))
-
-    # Flatten the isoline
-    Tr[i1:i2] = Trsat(ds_)
-    return Tr
+    raise TypeError('exactly one of Tr and pr must be a numpy array')
