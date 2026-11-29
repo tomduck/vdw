@@ -27,11 +27,17 @@ examples = ["matplotlib>=3.5"]
 [project.urls]
 Homepage = "https://github.com/tomduck/vdw"
 
-[tool.setuptools]
-py-modules = ["vdw"]
+[tool.setuptools.package-data]
+vdw = ["py.typed"]
 
 [tool.pylint.basic]
 # Physics notation (reduced temperature, saturation temperature)
 good-names = ["Tr", "Trsat"]
 # Allow hyphenated example script names (e.g. pv-isotherms.py)
 module-rgx = "[A-Za-z_][A-Za-z0-9_-]*$"
+
+[tool.pyright]
+# Public functions are overloaded as (float, ...) -> float and
+# (float or array, ...) -> array.  The float signature also matches the
+# second overload, which pyright flags as an unsafe overlap; it is intended.
+reportOverlappingOverload = "none"
