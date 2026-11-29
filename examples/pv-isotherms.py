@@ -34,8 +34,7 @@ for Trsat in numpy.linspace(0.6, 1, 1000):
 
 ## Plotting ##
 
-fig = pyplot.figure(figsize=[4, 2.8])
-fig.set_tight_layout(True)
+fig = pyplot.figure(figsize=[4, 2.8], layout='tight')
 
 for Tr_, pr_ in zip(Tr, pr):
     linewidth = 2 if Tr_==1 else 1

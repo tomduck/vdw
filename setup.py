@@ -19,7 +19,7 @@ setup(name='vdw',
     keywords='van der Waals fluid functions',
     url='https://github.com/tomduck/vdw',
 
-    install_requires=['numpy', 'matplotlib'],
+    install_requires=['numpy', 'scipy', 'matplotlib'],
 
     py_modules=['vdw'],
 

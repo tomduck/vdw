@@ -20,7 +20,6 @@ def pr(Tr, vr):
 
 def Tr(pr, vr):
     """Returns the reduced temperature.
-    of state.
 
     pr - the reduced pressure
     vr - the reduced volume

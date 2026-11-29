@@ -31,8 +31,7 @@ for prsat in numpy.linspace(0.3, 1, 1000):
 
 ## Plotting ##
 
-fig = pyplot.figure(figsize=[4, 2.8])
-fig.set_tight_layout(True)
+fig = pyplot.figure(figsize=[4, 2.8], layout='tight')
 
 for s_, T, p in zip(s, Tr, pr):
     linewidth = 2 if p==1 else 1
